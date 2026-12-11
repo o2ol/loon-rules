@@ -1,0 +1,25 @@
+#!name=花生日记抓token
+#!desc=抓花生日记 App「花生奖码」活动接口的 token，自动写进呆呆面板变量 HSRJ（一个号一条，备注记手机号或 token 尾号）。配合脚本 other/花生日记.py 使用：变量值是裸 token 时脚本走直填模式，不登录、不碰设备指纹
+#!tag=抓包
+#!author=vhook
+#!homepage=https://github.com/o2ol/loon-rules
+
+[Argument]
+# 全仓库规范：一个插件只放一个面板的参数组。本插件只对接呆呆面板。
+# 面板参数默认留空 → 自动读持久化（dd_* 同名键，兼容旧 panel_* 键），填一次全仓库复用。
+dd_host = input,"",type=string,tag=呆呆面板host,desc=呆呆面板地址，不带结尾斜杠；填一次存持久化，其它插件留空复用
+dd_app_id = input,"",type=string,tag=呆呆app_id,desc=呆呆面板Open API的AppKey；留空读持久化
+dd_app_secret = input,"",type=string,tag=呆呆app_secret,desc=呆呆面板Open API的AppSecret；留空读持久化
+notify = input,"true",type=string,tag=同步成功也弹通知,desc=true/false；只在真正写入变量时弹，不会刷屏
+self_test = input,"false",type=string,tag=自检,desc=true 时只做面板连通性检查，不写变量（改完参数点一次看看）
+
+[Script]
+#! 纯旁路：只读请求头 token + 响应体手机号，不改包，处理完 $done({}) 放行
+#! 只挂「进入活动」这一条接口，命中少 = 不重复通知：
+#!   POST https://hsrjh5.huashengjia100.com/api/h5-rest/actEveryDay/enter
+#! token 在请求头，手机号在响应体（有就用来做账号标识，没有就按 token 尾号）
+#! 一个号一条 HSRJ：备注里有该手机号 → 覆盖；没有 → 新增同名变量（面板注入时按 & 合并）
+http-response ^https:\/\/hsrjh5\.huashengjia100\.com\/api\/h5-rest\/actEveryDay\/enter script-path=https://cdn.jsdelivr.net/gh/o2ol/loon-rules@main/hsrj/hsrj.js?v=20261211a, requires-body=true, timeout=15, tag=花生日记抓token, argument=[{dd_host},{dd_app_id},{dd_app_secret},{notify},{self_test}]
+
+[MITM]
+hostname = hsrjh5.huashengjia100.com
